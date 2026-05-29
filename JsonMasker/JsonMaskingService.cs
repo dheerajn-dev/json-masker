@@ -56,22 +56,22 @@ public static class JsonMaskingService
     /// <summary>
     /// Masks the specified field paths in the JSON, applying to all array elements
     /// </summary>
-    public static JToken MaskFields(JToken token, IEnumerable<string> fieldPaths)
+    public static JToken MaskFields(JToken token, IEnumerable<string> fieldPaths, string maskValue = "***MASKED***")
     {
         var clone = token.DeepClone();
         foreach (var path in fieldPaths)
-            ApplyMask(clone, path);
+            ApplyMask(clone, path, maskValue);
         return clone;
     }
-
-    private static void ApplyMask(JToken token, string fieldPath)
+    
+    private static void ApplyMask(JToken token, string fieldPath, string maskValue)
     {
         // Normalize: replace [] with [*] for easier processing
         var parts = ParsePath(fieldPath);
-        MaskRecursive(token, parts, 0);
+        MaskRecursive(token, parts, 0, maskValue);
     }
 
-    private static void MaskRecursive(JToken token, List<string> parts, int index)
+    private static void MaskRecursive(JToken token, List<string> parts, int index, string maskValue)
     {
         if (index >= parts.Count) return;
 
@@ -84,7 +84,7 @@ public static class JsonMaskingService
             if (token is JArray arr)
             {
                 foreach (var item in arr)
-                    MaskRecursive(item, parts, index + 1);
+                    MaskRecursive(item, parts, index + 1, maskValue);
             }
             return;
         }
@@ -95,29 +95,29 @@ public static class JsonMaskingService
             {
                 var val = obj[part];
                 if (val != null && val.Type != JTokenType.Object && val.Type != JTokenType.Array)
-                    obj[part] = MaskValue;
+                    obj[part] = maskValue;
                 else if (val is JArray leafArr)
-                    MaskArrayValues(leafArr);
+                    MaskArrayValues(leafArr, maskValue);
             }
             else
             {
-                MaskRecursive(obj[part]!, parts, index + 1);
+                MaskRecursive(obj[part]!, parts, index + 1, maskValue);
             }
         }
         else if (token is JArray arrayToken)
         {
             // Apply to each element of the array
             foreach (var item in arrayToken)
-                MaskRecursive(item, parts, index);
+                MaskRecursive(item, parts, index, maskValue);
         }
     }
 
-    private static void MaskArrayValues(JArray arr)
+    private static void MaskArrayValues(JArray arr, string maskValue)
     {
         for (int i = 0; i < arr.Count; i++)
         {
             if (arr[i].Type != JTokenType.Object && arr[i].Type != JTokenType.Array)
-                arr[i] = MaskValue;
+                arr[i] = maskValue;
         }
     }
 

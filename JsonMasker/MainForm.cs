@@ -101,7 +101,11 @@ public partial class MainForm : Form
             return;
         }
 
-        _maskedJson = JsonMaskingService.MaskFields(_parsedJson, selected);
+        var maskWith = string.IsNullOrWhiteSpace(_maskValueBox.Text)
+            ? "***MASKED***"
+            : _maskValueBox.Text.Trim();
+        _maskedJson = JsonMaskingService.MaskFields(_parsedJson, selected, maskWith);
+        
         _outputBox.Text = JsonMaskingService.FormatJson(_maskedJson);
         SetStatus($"✔  Masked {selected.Count} field(s)  —  output ready");
         _outputLabel.Text      = $"MASKED OUTPUT  ({selected.Count} fields masked)";
@@ -160,6 +164,19 @@ public partial class MainForm : Form
         var paths = JsonMaskingService.ExtractFieldPaths(_parsedJson);
         foreach (var p in paths.Distinct().OrderBy(x => x))
             _fieldList.Items.Add(p);
+        
+        UpdateFieldListScrollWidth();
+    }
+    
+    private void UpdateFieldListScrollWidth()
+    {
+        using var g = _fieldList.CreateGraphics();
+        int maxWidth = _fieldList.Items
+            .Cast<string>()
+            .Select(item => (int)g.MeasureString(item, _fieldList.Font).Width + 10)
+            .DefaultIfEmpty(0)
+            .Max();
+        _fieldList.HorizontalExtent = maxWidth;
     }
 
     private void SetStatus(string msg, bool isError = false)
