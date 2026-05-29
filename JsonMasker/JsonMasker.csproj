@@ -2,9 +2,11 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationIcon>Resources\json_masker_icon.ico</ApplicationIcon>
     <AssemblyName>JsonMasker</AssemblyName>
     <RootNamespace>JsonMasker</RootNamespace>
     <Version>1.0.0</Version>

@@ -13,15 +13,15 @@ partial class MainForm
     }
 
     // ── Color palette ─────────────────────────────────────────────────────────
-    private static readonly Color ColorBack     = Color.FromArgb(30, 30, 30);
-    private static readonly Color ColorPanel    = Color.FromArgb(40, 44, 52);
-    private static readonly Color ColorAccent   = Color.FromArgb(97, 175, 239);
-    private static readonly Color ColorGreen    = Color.FromArgb(152, 195, 121);
-    internal static readonly Color ColorOrange  = Color.FromArgb(229, 192, 123);
-    internal static readonly Color ColorRed     = Color.FromArgb(224, 108, 117);
-    private static readonly Color ColorText     = Color.FromArgb(220, 220, 220);
-    internal static readonly Color ColorSubText = Color.FromArgb(140, 140, 140);
-    private static readonly Color ColorBorder   = Color.FromArgb(60, 65, 75);
+    private static readonly Color ColorBack     = Color.FromArgb(210, 213, 220);
+    private static readonly Color ColorPanel    = Color.FromArgb(228, 230, 235);
+    private static readonly Color ColorAccent   = Color.FromArgb(30, 100, 200);
+    private static readonly Color ColorGreen    = Color.FromArgb(40, 140, 70);
+    internal static readonly Color ColorOrange  = Color.FromArgb(200, 100, 0);
+    internal static readonly Color ColorRed     = Color.FromArgb(200, 50, 50);
+    private static readonly Color ColorText     = Color.FromArgb(30, 30, 30);
+    internal static readonly Color ColorSubText = Color.FromArgb(90, 95, 105);
+    private static readonly Color ColorBorder   = Color.FromArgb(180, 185, 195);
 
     // ── Controls ─────────────────────────────────────────────────────────────
     private RichTextBox      _inputBox       = null!;
@@ -37,25 +37,26 @@ partial class MainForm
     private Button           _deselectAllBtn = null!;
     private Label            _statusLabel    = null!;
     private Label            _outputLabel    = null!;
+    private TextBox          _maskValueBox   = null!;
 
     private void InitializeComponent()
     {
         components = new System.ComponentModel.Container();
 
         // ── Form ──────────────────────────────────────────────────────────────
-        Text            = "JSON Masker";
-        MinimumSize     = new Size(1100, 680);
-        Size            = new Size(1280, 760);
-        StartPosition   = FormStartPosition.CenterScreen;
-        BackColor       = ColorBack;
-        Font            = new Font("Segoe UI", 9f);
+        Text          = "JSON Masker";
+        MinimumSize   = new Size(1100, 680);
+        Size          = new Size(1280, 760);
+        StartPosition = FormStartPosition.CenterScreen;
+        BackColor     = ColorBack;
+        Font          = new Font("Segoe UI", 9f);
 
         // ── Status bar ────────────────────────────────────────────────────────
         _statusLabel = new Label
         {
             Dock      = DockStyle.Bottom,
             Height    = 26,
-            BackColor = Color.FromArgb(20, 20, 20),
+            BackColor = Color.FromArgb(195, 198, 208),
             ForeColor = ColorSubText,
             TextAlign = ContentAlignment.MiddleLeft,
             Padding   = new Padding(10, 0, 0, 0),
@@ -67,7 +68,7 @@ partial class MainForm
         {
             Dock      = DockStyle.Top,
             Height    = 54,
-            BackColor = Color.FromArgb(20, 20, 20)
+            BackColor = Color.FromArgb(218, 220, 228)
         };
         var titleLabel = new Label
         {
@@ -79,7 +80,7 @@ partial class MainForm
         };
         var subtitleLabel = new Label
         {
-            Text      = "Sselect fields and mask sensitive data",
+            Text      = "Select fields and mask sensitive data",
             Font      = new Font("Segoe UI", 8.5f),
             ForeColor = ColorSubText,
             AutoSize  = true,
@@ -101,8 +102,8 @@ partial class MainForm
         mainTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 60f));
 
         // ── LEFT — Input JSON ─────────────────────────────────────────────────
-        var inputPanel  = MakePanel();
-        var inputLabel  = MakeSectionLabel("INPUT JSON");
+        var inputPanel = MakePanel();
+        var inputLabel = MakeSectionLabel("INPUT JSON");
 
         _inputBox = new RichTextBox
         {
@@ -144,12 +145,21 @@ partial class MainForm
 
         _fieldList = new CheckedListBox
         {
-            Dock        = DockStyle.Fill,
-            BackColor   = ColorPanel,
-            ForeColor   = ColorText,
-            BorderStyle = BorderStyle.None,
-            Font        = new Font("Cascadia Code", 8.5f),
-            CheckOnClick = true
+            Dock         = DockStyle.Fill,
+            BackColor    = ColorPanel,
+            ForeColor    = ColorText,
+            BorderStyle  = BorderStyle.None,
+            Font         = new Font("Cascadia Code", 8.5f),
+            CheckOnClick = true,
+            HorizontalScrollbar = true
+        };
+        
+        var fieldToolTip = new ToolTip();
+        _fieldList.MouseMove += (s, e) =>
+        {
+            int index = _fieldList.IndexFromPoint(e.Location);
+            if (index >= 0)
+                fieldToolTip.SetToolTip(_fieldList, _fieldList.Items[index].ToString());
         };
 
         _maskBtn        = MakeButton("🔒 Mask Selected", ColorOrange, fullWidth: true);
@@ -170,19 +180,44 @@ partial class MainForm
         };
         selectRow.Controls.AddRange([_selectAllBtn, _deselectAllBtn]);
 
+        var maskLabel = new Label
+        {
+            Text      = "Replace masked value with:",
+            ForeColor = ColorOrange,
+            Font      = new Font("Segoe UI", 7.5f, FontStyle.Bold),
+            Width     = 222,
+            Height    = 16,
+            Margin    = new Padding(2, 2, 2, 0)
+        };
+
+        _maskValueBox = new TextBox
+        {
+            Dock            = DockStyle.None,
+            Width           = 222,
+            Height          = 24,
+            BackColor       = ColorPanel,
+            ForeColor       = ColorText,
+            Font            = new Font("Segoe UI", 8.5f, FontStyle.Bold),
+            BorderStyle     = BorderStyle.FixedSingle,
+            PlaceholderText = "default: ***MASKED***",
+            Margin          = new Padding(2, 0, 2, 2)
+        };
+
         var fieldsBtnArea = new FlowLayoutPanel
         {
             Dock          = DockStyle.Bottom,
-            Height        = 70,
+            Height        = 126,
             BackColor     = ColorPanel,
             FlowDirection = FlowDirection.TopDown,
-            Padding       = new Padding(6, 4, 6, 4),
+            Padding       = new Padding(6, 2, 6, 2),
             WrapContents  = false
         };
+        fieldsBtnArea.Controls.Add(maskLabel);
+        fieldsBtnArea.Controls.Add(_maskValueBox);
         fieldsBtnArea.Controls.Add(_maskBtn);
         fieldsBtnArea.Controls.Add(selectRow);
 
-        var fieldsInner = new Panel { Dock = DockStyle.Fill, BackColor = ColorPanel, Padding = new Padding(4) };
+        var fieldsInner = new Panel { Dock = DockStyle.Fill, BackColor = ColorPanel, Padding = new Padding(4, 4, 4, 0) };
         fieldsInner.Controls.Add(_fieldList);
 
         fieldsPanel.Controls.Add(fieldsInner);
@@ -197,7 +232,7 @@ partial class MainForm
         {
             Dock        = DockStyle.Fill,
             BackColor   = ColorPanel,
-            ForeColor   = ColorGreen,
+            ForeColor   = ColorText,
             Font        = new Font("Cascadia Code", 9f),
             BorderStyle = BorderStyle.None,
             ScrollBars  = RichTextBoxScrollBars.Both,
@@ -205,7 +240,7 @@ partial class MainForm
             ReadOnly    = true
         };
 
-        _copyBtn = MakeButton("📋 Copy",    ColorAccent);
+        _copyBtn = MakeButton("📋 Copy",     ColorAccent);
         _saveBtn = MakeButton("💾 Save As…", ColorGreen);
 
         var outputBtnRow = new FlowLayoutPanel
@@ -251,7 +286,7 @@ partial class MainForm
         Dock      = DockStyle.Top,
         Height    = 28,
         Text      = text,
-        BackColor = Color.FromArgb(25, 25, 25),
+        BackColor = Color.FromArgb(195, 198, 208),
         ForeColor = ColorAccent,
         Font      = new Font("Segoe UI", 8f, FontStyle.Bold),
         TextAlign = ContentAlignment.MiddleLeft,
@@ -262,7 +297,7 @@ partial class MainForm
     {
         Text      = text,
         ForeColor = foreColor,
-        BackColor = Color.FromArgb(50, 54, 64),
+        BackColor = Color.FromArgb(205, 208, 218),
         FlatStyle = FlatStyle.Flat,
         Height    = 26,
         Width     = fullWidth ? 222 : 104,
